@@ -1,0 +1,6 @@
+# Code only: results, figures, logs, notes and backups stay out of the repository.
+*
+!.gitignore
+!README.md
+!*.py
+__pycache__/
