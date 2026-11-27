@@ -2,5 +2,6 @@
 *
 !.gitignore
 !README.md
+!LICENSE
 !*.py
 __pycache__/

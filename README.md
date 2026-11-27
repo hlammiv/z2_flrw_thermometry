@@ -30,3 +30,7 @@ OPENBLAS_NUM_THREADS=1 python3 -m unittest discover -p 'test_*.py' -v
 ```
 
 Requires NumPy, SciPy and matplotlib; numba is optional (fast CPU kernels) and CuPy is needed only for the GPU paths.
+
+## License
+
+Released into the public domain under the Unlicense (see `LICENSE`).
