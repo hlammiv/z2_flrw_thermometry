@@ -87,6 +87,7 @@ def sector_spectra(p,a_values,maps=None):
         H=hamiltonian(p,a);out[a]={}
         for s in SECTORS:
             hs=(B[s].T@(H@B[s])).toarray();hs=(hs+hs.T)/2
+            if hs.shape[0]==0:out[a][s]=(np.zeros(0),np.zeros((0,0)) if a==a_values[-1] else None);del hs;continue   # empty sector (L = 2); older SciPy evr rejects n = 0
             out[a][s]=eigh(hs,driver='evr') if a==a_values[-1] else (eigh(hs,eigvals_only=True,driver='evr'),None)
             del hs
     return B,maps,out
