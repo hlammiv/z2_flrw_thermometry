@@ -33,4 +33,4 @@ Requires NumPy, SciPy and matplotlib; numba is optional (fast CPU kernels) and C
 
 ## License
 
-Released into the public domain under the Unlicense (see `LICENSE`).
+Released into the public domain under CC0 1.0 Universal (see `LICENSE`).
