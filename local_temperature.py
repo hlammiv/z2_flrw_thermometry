@@ -1,13 +1,15 @@
-"""Probe-site temperature: does the stopped detector track the local plaquette at its site rather than the total energy?
+"""Corner-link temperature compared with the stopped detector and the total energy.
 
 For each history set, three temperatures are read off the same static Gibbs reference of H(a_end) (hybrid curve at
 T <= 1, TPQ grid above, as in detector_calibration.py --hybrid):
   T_det   from beta_op (the detector),
   T_E     from the total energy,
-  T_loc   from the probe-site electric term (obs index 1, 'electric' of square_probe.Patch.observables), before the window.
+  T_loc   from the electric link Z_0 Z_1 between the corner plaquettes (0,0) and (1,0) (obs index 1, 'electric' of
+          square_probe.Patch.observables), before the window. This is NOT at the probe site (the centre plaquette); it is
+          the only link energy stored in the L = 5 records. Probe-site quantities: probe_configurations_exact.py (3x3).
 The probe-site plaquette <X_c> (index 0) is not monotonic in T at a = 4 (it peaks near T = 0.9), so it defines no temperature.
-No new simulation; bootstrap over history vectors only. The Gibbs-curve error is neglected: it is <= 0.003 in T for T <= 1
-(hybrid part) but about 0.02 above T = 1 (8-vector TPQ grid), so T_det errors above 1 are underestimated here.
+No new simulation; bootstrap over history vectors only. The Gibbs-curve error is neglected: it is <= 0.004 in T on the
+hybrid range T <= 1.6 (which contains every T_det here) and about 0.02 on the 8-vector TPQ grid above.
 
   python3 local_temperature.py --records RECORDS_DIR --out local_temperature.json
 """

@@ -143,7 +143,7 @@ def fig_cold():
         N=d['sampled_pairs'] if m.startswith('EPoQ') else (d['config']['tpq'] if 'config' in d else sum(x['tpq'] for x in d['merged_from']))
         return abs(se/r['estimate'][i])*np.sqrt(N)
     src={3:{T:E/f'sampled_3x3_T{T:g}.json' for T in [1.8,1.4,1.1]},
-         4:{1.8:RES/'lenore_20261117/statistics_4x4_magnetic_combined/large_thermal_4x4_magnetic_merged.json',1.1:E/'4x4_T1.1/large_thermal_4x4_magnetic_merged.json'}}
+         4:{1.8:RES/'lenore_20261117/statistics_4x4_magnetic_combined/large_thermal_4x4_magnetic_merged.json',1.1:RES/'epoq_4x4_T1.1/merged_final/large_thermal_4x4_magnetic_merged.json'}}
     for a,n in zip(ax,obs):
         for m,col in [('TPQ_exact',COL['dark_energy']),('EPoQ_exact',COL['matter'])]:
             for L,mk,ls in [(3,'o','-'),(4,'s','--')]:
@@ -153,8 +153,8 @@ def fig_cold():
     save(fig,'fig7_cold_estimators',"""Statistical cost of TPQ and EρOQ at low temperature: relative standard error times the square root of the number of samples
 (TPQ vectors or EρOQ pairs), matter history of large_thermal.py (H0 = 0.2, detector window 0.5-1.5), shot-free readout. 3x3: 256 vectors and
 4096 pairs at each T0, all within 2.5 sigma of the exact Gibbs (TPQ) or M = 16 slice (EρOQ) values. 4x4: 1024 vectors / 16384 pairs at
-T0 = 1.8, 256 / 4096 (27 matching endpoints) at T0 = 1.1; no exact reference. Errors from 95% bootstrap intervals / 3.92; the 4x4 EρOQ
-value at T0 = 1.1 rests on 27 matching endpoints and is uncertain. Samples are not equal-cost on hardware; this is not a cost comparison.""")
+T0 = 1.8, 896 / 45056 (279 matching endpoints) at T0 = 1.1; no exact reference. Errors from 95% bootstrap intervals / 3.92.
+Samples are not equal-cost on hardware; this is not a cost comparison.""")
 
 
 def fig_decoupling():
@@ -174,20 +174,41 @@ def fig_decoupling():
                 a.errorbar(q['T_E'][0],q['T_det'][0],xerr=q['T_E'][1],yerr=q['T_det'][1],ls='none',marker=MK[h],mfc='white',mec=COL[h],mew=1.5,color=COL[h],capsize=2,
                            label=LABEL[h]+', $H$ = 0.05' if k==0 else None)
         a.set_title(f'$T_0$ = {T}',fontsize=9);a.set_xlabel(r'energy-matched $T_E$');a.set_xlim(.55,1.25);a.set_ylim(.55,1.25)
-    ax[0].set_ylabel(r'detector temperature $T_{\rm det}$');ax[0].legend(fontsize=5.5,loc='upper left',ncol=1,handletextpad=.3,borderaxespad=.3)
+    ax[0].set_ylabel(r'detector temperature $T_{\rm det}$');ax[2].legend(*ax[0].get_legend_handles_labels(),fontsize=5.5,loc='lower right',ncol=1,handletextpad=.3,borderaxespad=.3)
     save(fig,'fig6_decoupling',f"""5x5, expansion to a_end = 4 at H(a_end) = 0.1, stopped protocol (settings as Fig. 1). T_det is the operational
 beta_op converted to a temperature through the static Gibbs calibration of the frozen H(4): the hybrid reference (120 exact
-low levels plus 8 TPQ vectors on their complement, gibbs_lowlevel.py) at T = 0.55-1.0 and the TPQ reference (gibbs_aend4, {cfg[0][3]}
-vectors) at T = 1.1-1.6, linear interpolation, no extrapolation. T_E is the temperature of the Gibbs state with the same energy, from
+low levels plus 8 TPQ vectors on their complement, gibbs_lowlevel.py) at T = 0.55-1.6, which contains every point shown; the TPQ
+reference (gibbs_aend4, {cfg[0][3]} vectors) is spliced on only above T = 1.6. Linear interpolation, no extrapolation. T_E is the temperature of the Gibbs state with the same energy, from
 the same curve. Dashed: T_det = T_E, where a thermal state would lie. Filled: H(a_end) = 0.1; open: H(a_end) = 0.05 (8 vectors per T0,
-the same seeds as 8 of the H = 0.1 vectors), joined to the H = 0.1 point of the same history. History / null vectors at H = 0.1:
+the same seeds as 8 of the H = 0.1 vectors), joined to the H = 0.1 point of the same history. Slower rates at T0 = 1.8: Fig. 8. History / null vectors at H = 0.1:
 {', '.join(f'T0={T}: {h}/{n}' for T,h,n,_ in cfg)}.
 Errors: 1 sigma bootstrap, histories, null and Gibbs curve resampled independently for T_det (the hybrid part by Gaussian
 replicates of its quoted errors, which come from 8 rest vectors and may be low); the T_E error excludes the Gibbs curve error. Pointwise, coverage not validated. The
 history contrasts on the same vectors (in the text) have smaller errors than the points shown.""")
 
 
+def fig_rate_turnover():
+    ex=load(RES/'probe_configurations_3x3.json');sc=load(C5/'analysis/rate_scan_5x5_aend4_T1.8.json')
+    fig,ax=plt.subplots(1,2,figsize=(6,2.6),sharey=True)
+    for h in HIST:
+        rows=sorted([r for r in ex['rows'] if r['T0']==1.8 and r['history']==h],key=lambda r:r['H'])
+        ax[0].plot([r['H'] for r in rows],[r['T_det']-r['T_E'] for r in rows],color=COL[h],marker=MK[h],ms=4,lw=1.2,label=LABEL[h])
+        if h in sc['histories']:
+            rr=sc['histories'][h]['rows']
+            ax[1].errorbar([r['H'] for r in rr],[r['diff'][0] for r in rr],yerr=[r['diff'][1] for r in rr],color=COL[h],marker=MK[h],ms=4,lw=1.2,capsize=2,label=LABEL[h])
+    for a,t in zip(ax,['3x3, exact','5x5, TPQ (8 paired vectors)']):
+        a.set_xscale('log');a.axhline(0,color='#9c9c9c',lw=1,ls='--');a.set_xlabel(r'$H(a_{\rm end})$');a.set_title(t,fontsize=9)
+        a.set_xticks([.0125,.025,.05,.1,.2]);a.set_xticklabels(['0.0125','0.025','0.05','0.1','0.2'],fontsize=7);a.minorticks_off()
+    ax[0].set_ylabel(r'$T_{\rm det}-T_E$');ax[0].legend(fontsize=6.5,loc='lower left')
+    n={h:len(v['seeds']) for h,v in sc['histories'].items()}
+    save(fig,'fig8_rate_turnover',f"""T_det - T_E against the final rate H(a_end) at T0 = 1.8, a_end = 4, stopped protocol. Left: exact 3x3 (probe_configurations_exact.py),
+both temperatures inverted on exact Gibbs curves of H(4). Right: 5x5, TPQ vectors with the same seeds at every rate ({', '.join(f'{h} {k}' for h,k in n.items())}),
+inverted on the central hybrid/TPQ Gibbs curve (rate_scan_5x5.py); errors 1 sigma, bootstrap over vectors with the Gibbs curve held fixed,
+so they are pointwise and do not include the calibration error of Fig. 6. Dark energy was not scanned at 5x5. Neighbouring 5x5 points share
+seeds; the paired differences in the text have smaller errors than the points suggest. Lines join points of one history and are not fits.""")
+
+
 if __name__=='__main__':
-    for f in [fig_T0_scan,fig_rate,fig_exact_TE,fig_calibration,fig_prep,fig_decoupling,fig_cold]:f()
+    for f in [fig_T0_scan,fig_rate,fig_exact_TE,fig_calibration,fig_prep,fig_decoupling,fig_cold,fig_rate_turnover]:f()
     (OUT/'CAPTIONS.md').write_text('# Draft figure captions (plot contract, docs/VALIDATION.md E)\n\nGenerated by `research/make_figures.py`.\n\n'+'\n'.join(CAP))
     print('wrote',sorted(p.name for p in OUT.glob('*.pdf')))
