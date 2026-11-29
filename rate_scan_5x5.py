@@ -1,4 +1,4 @@
-"""Paired 5x5 rate scan at a_end = 4: T_det and T_E against H(a_end) for the matter and radiation histories.
+"""Paired 5x5 rate scan at a_end = 4: T_det and T_E against H(a_end) for the three histories.
 
 The runs at every rate use the same TPQ seeds, so differences between rates are paired. T_det inverts the stopped-detector
 beta_op on the central Gibbs curve of H(4) (hybrid + TPQ, local_temperature.curves); T_E inverts the energy on the same curve.
@@ -18,7 +18,8 @@ import numpy as np
 import detector_calibration as dc,local_temperature as lt
 
 D=Path(__file__).resolve().parent.parent/'results/lenore_20261117/campaign_5x5_overnight/records/campaign_5x5_coldlong_20261122'
-RUNS={'matter':{.1:'hist',.05:'hist_H0.05',.025:'hist_H0.025',.0125:'hist_H0.0125_matter',.00625:'hist_H0.00625_matter'},
+RUNS={'dark_energy':{.1:'hist',.05:'hist_H0.05',.025:'hist_H0.025_dark_energy',.0125:'hist_H0.0125_dark_energy',.00625:'hist_H0.00625_dark_energy'},
+      'matter':{.1:'hist',.05:'hist_H0.05',.025:'hist_H0.025',.0125:'hist_H0.0125_matter',.00625:'hist_H0.00625_matter'},
       'radiation':{.1:'hist',.05:'hist_H0.05',.025:'hist_H0.025',.0125:'hist_H0.0125',.00625:'hist_H0.00625_radiation'}}
 
 

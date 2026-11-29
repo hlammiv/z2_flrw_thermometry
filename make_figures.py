@@ -198,14 +198,14 @@ def fig_rate_turnover():
             ax[1].errorbar([r['H']*{'matter':.96,'radiation':1.04}.get(h,1) for r in rr],[r['diff'][0] for r in rr],yerr=[r['total_error']['diff'] for r in rr],color=COL[h],marker=MK[h],ms=4,lw=1.2,capsize=2,label=LABEL[h])
     for a,t in zip(ax,['3x3, exact','5x5, TPQ (8 paired vectors)']):
         a.set_xscale('log');a.axhline(0,color='#9c9c9c',lw=1,ls='--');a.set_xlabel(r'$H(a_{\rm end})$');a.set_title(t,fontsize=9)
-        a.set_xticks([.00625,.0125,.025,.05,.1,.2]);a.set_xticklabels(['0.00625','0.0125','0.025','0.05','0.1','0.2'],fontsize=6.5);a.set_xlim(.0055,.23);a.minorticks_off()
+        a.set_xticks([.003125,.00625,.0125,.025,.05,.1,.2]);a.set_xticklabels(['0.0031','0.0063','0.0125','0.025','0.05','0.1','0.2'],fontsize=6);a.set_xlim(.0027,.23);a.minorticks_off()
     ax[0].set_ylabel(r'$T_{\rm det}-T_E$');ax[0].legend(fontsize=6.5,loc='lower left')
     n={h:len(v['seeds']) for h,v in sc['histories'].items()}
     save(fig,'fig8_rate_turnover',f"""T_det - T_E against the final rate H(a_end) at T0 = 1.8, a_end = 4, stopped protocol. Left: exact 3x3 (probe_configurations_exact.py),
-both temperatures inverted on exact Gibbs curves of H(4). Right: 5x5, TPQ vectors with the same seeds at every rate ({', '.join(f'{h} {k}' for h,k in n.items())}),
+both temperatures inverted on exact Gibbs curves of H(4). Right: 5x5, TPQ vectors with the same seeds at every rate ({', '.join(f'{h.replace("_"," ")} {k}' for h,k in n.items())}),
 inverted on the hybrid/TPQ Gibbs curve (rate_scan_5x5.py); errors 1 sigma, bootstrap over vectors and Gibbs curve resampled
-independently (the curve part is <= 0.004 here, and its hybrid part comes from 8 rest vectors, so it may be low). Dark energy was not scanned at 5x5. Neighbouring 5x5 points share
-seeds; the paired differences in the text have smaller errors than the points suggest. Lines join points of one history and are not fits; 5x5 matter and radiation are offset by 4% in H for legibility.""")
+independently (the curve part is <= 0.004 here, and its hybrid part comes from 8 rest vectors, so it may be low). Neighbouring 5x5 points share
+seeds; the paired differences in the text have smaller errors than the points suggest. Lines join points of one history and are not fits; 5x5 matter and radiation are offset by -4% and +4% in H for legibility.""")
 
 
 if __name__=='__main__':
