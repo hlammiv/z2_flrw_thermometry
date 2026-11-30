@@ -19,7 +19,7 @@ and expansion is a ramp of the transverse field.
 | `history_tpq.py`, `history_gpu.py`, `gpu_backend.py`, `gpu_large_thermal.py` | FLRW histories at L = 4-5 (CPU and CuPy GPU) |
 | `function_null.py`, `function_null_pipeline.py`, `sector_adiabatic.py`, `eth_check.py` | adiabatic (slow-limit) null references |
 | `gibbs_reference_tpq.py`, `gibbs_reference_gpu.py`, `gibbs_lowlevel.py` | static Gibbs references, incl. the hybrid exact-low-level + TPQ reference |
-| `detector_calibration.py`, `local_temperature.py` | detector temperature T_det from the Gibbs calibration; comparison with energy-matched T_E |
+| `detector_calibration.py`, `local_temperature.py`, `paired_null_offsets.py` | detector temperature T_det from the Gibbs calibration; comparison with energy-matched T_E; paired null offsets across T0 |
 | `prep_cost.py`, `epoq_pmatch.py`, `gate_count.py` | TPQ filter success probabilities, EρOQ matching probabilities, gate counts |
 | `make_figures.py` | paper figures (reads run outputs that are not in this repository) |
 
