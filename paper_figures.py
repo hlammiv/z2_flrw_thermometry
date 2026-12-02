@@ -180,7 +180,7 @@ def fig_prep():
     """(a) decay rate per plaquette of the TPQ success and E rho OQ matching probabilities against N; (b) relative error of beta_op
     times sqrt(samples) against T0, TPQ and E rho OQ at L = 3, 4 (shot-free)."""
     import matplotlib.ticker as mt
-    pc=load(C5/'analysis/prep_cost.json')['rows'];CT,CE=OI[6],OI[5];TM={1.8:'o',1.4:'s',1.1:'^'}
+    pc=load(C5/'analysis/prep_cost.json')['rows'];CT,CE=OI[6],OI[3];TM={1.8:'o',1.4:'s',1.1:'^'}
     fig,ax=plt.subplots(1,2,figsize=(COLW,1.85))
     for T in [1.8,1.4,1.1]:
         tp=[r for r in pc if abs(r['T0']-T)<1e-9]
@@ -203,7 +203,7 @@ def fig_prep():
     for a,t in zip(ax,'ab'):a.set_title(f'({t})',loc='left',fontsize=8,pad=2)
     hd=[Line2D([],[],color=CT,lw=1,label='TPQ'),Line2D([],[],color=CE,lw=1,label=r'E$\rho$OQ')]+[Line2D([],[],color='0.4',marker=TM[T],ls='none',ms=3.5,label=rf'$T_0={T}$') for T in TM]+[
         Line2D([],[],color='0.4',lw=1,label=r'$L=3$'),Line2D([],[],color='0.4',lw=1,ls='--',label=r'$L=4$')]
-    fig.legend(handles=hd,ncol=4,loc='lower center',bbox_to_anchor=(.5,.95),fontsize=6,columnspacing=.7,handletextpad=.3);fig.tight_layout(w_pad=.8);save(fig,'prep')
+    fig.legend(handles=hd,ncol=4,loc='lower center',bbox_to_anchor=(.5,.95),fontsize=6,columnspacing=.7,handletextpad=.3);fig.tight_layout(w_pad=2.5);save(fig,'prep')
 
 
 def fig_rate():
