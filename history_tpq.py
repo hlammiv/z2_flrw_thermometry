@@ -78,7 +78,9 @@ def vectors(p,field,args):
     out=dict(norm=np.sum(abs(field)**2,axis=0))
     for name,q,h0 in schedule(args):
         tc=time_at(args.a_end,h0,q);t0=tc-args.tau/2
-        if t0<0:raise ValueError(f'{name}: window starts before t=0; lower --tau or --hubble')
+        if t0<0:   # only the during window needs t >= 0 at its start; stopped-only runs evolve straight to tc
+            if 'during' in protocols(args):raise ValueError(f'{name}: window starts before t=0; lower --tau or --hubble')
+            t0=0.
         pre=evolve(p,field,0,t0,h0,q,args.dt);end=evolve(p,pre,t0,tc,h0,q,args.dt)
         out[f'{name}/obs']=expectations(p,end,obs)
         out[f'{name}/energy']=np.sum(end.conj()*frozen.h_action(0,end,0),axis=0).real  # <H(a_end)>, unnormalised

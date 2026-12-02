@@ -20,7 +20,9 @@ def vectors(p,field,args):
     out=dict(norm=np.sum(abs(field)**2,axis=0))
     for name,q,h0 in ht.schedule(args):
         tc=ht.time_at(args.a_end,h0,q);t0=tc-args.tau/2
-        if t0<0:raise ValueError(f'{name}: window starts before t=0; lower --tau or --hubble')
+        if t0<0:   # only the during window needs t >= 0 at its start; stopped-only runs evolve straight to tc
+            if 'during' in ht.protocols(args):raise ValueError(f'{name}: window starts before t=0; lower --tau or --hubble')
+            t0=0.
         pre=gb.evolve(p,field,0,t0,h0,q,args.dt);end=gb.evolve(p,pre,t0,tc,h0,q,args.dt)
         out[f'{name}/obs']=p.expect(end,obs)
         out[f'{name}/energy']=frozen.energy(end,frozen.jb)

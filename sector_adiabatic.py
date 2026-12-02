@@ -153,6 +153,8 @@ def parser():
     ap.add_argument('--tau',type=float,default=4.);ap.add_argument('--gap',type=float,default=2.8)
     ap.add_argument('--coupling',type=float,default=.08);ap.add_argument('--probe',default='plaquette',choices=['plaquette','electric'])
     ap.add_argument('--dt',type=float,default=.04);ap.add_argument('--outdir',required=True)
+    ap.add_argument('--extra-settings',nargs='*',default=[],metavar='GAP:TAU',
+                    help='further stopped-detector settings read on the same sampled vectors (records stopped_g{GAP}_t{TAU})')
     return ap
 
 
@@ -170,24 +172,33 @@ def run(args):
     obs=observables(p);obs_exact,energy=adiabatic_observables(p,B,maps,spec,w,obs,args.a_end)
     # Sampled detector (stopped protocol on the frozen H(a_end)), same estimator as gibbs_reference_tpq.
     probe=next(x for x in p.probes if x[0]==args.probe);rng=np.random.default_rng(args.seed)
-    rec=dict(norm=[],stopped=[],obs=[],energy=[])
+    extra=[(float(g),float(t)) for g,t in (x.split(':') for x in args.extra_settings)]
+    rec=dict(norm=[],stopped=[],obs=[],energy=[],**{f'stopped_g{g:g}_t{t:g}':[] for g,t in extra})
     for k in range(0,args.vectors,args.batch):
         psi=sample(p,B,maps,spec,w,args.a_end,min(args.batch,args.vectors-k),rng)
         rec['norm'].append(np.sum(abs(psi)**2,axis=0))
         rec['energy'].append(np.sum(psi.conj()*frozen.h_action(0,psi,0),axis=0).real)
         rec['obs'].append(expectations(p,psi,obs))
         rec['stopped'].append(np.array(detector(frozen,psi,0.,args.tau,0.,1.5,args.dt,args.gap,args.coupling,probe)).T)
+        for g,t in extra:rec[f'stopped_g{g:g}_t{t:g}'].append(np.array(detector(frozen,psi,0.,t,0.,1.5,args.dt,g,args.coupling,probe)).T)
         print('batch',k//args.batch,round(time.perf_counter()-t0),'s',flush=True)
     rec={k:np.concatenate(v) for k,v in rec.items()};np.savez(out/'adiabatic_records.npz',**rec)
     n=len(rec['norm']);boot=np.random.default_rng(args.seed+1);rows=[]
     for i in [np.arange(n)]+[boot.integers(0,n,n) for _ in range(1000)]:
         wt=rec['norm'][i].sum();up,down=rec['stopped'][i].sum(0)/wt/args.coupling**2
         rows.append([up,down,np.log(down/up)/args.gap,rec['energy'][i].sum()/wt])
-    rows=np.array(rows)
+    rows=np.array(rows);ext={}
+    for g,t in extra:
+        key=f'stopped_g{g:g}_t{t:g}';er=[]
+        for i in [np.arange(n)]+[boot.integers(0,n,n) for _ in range(1000)]:
+            wt=rec['norm'][i].sum();up,down=rec[key][i].sum(0)/wt/args.coupling**2;er.append([up,down,np.log(down/up)/g])
+        er=np.array(er);ext[key]=dict(gap=g,tau=t,names=['P_up_per_coupling2','P_down_per_coupling2','beta_operational'],
+                                    estimate=er[0].tolist(),standard_error=er[1:].std(0,ddof=1).tolist())
     res=dict(config=vars(args),sector_dims={s:B[s].shape[1] for s in SECTORS},
         exact=dict(names=[o[0] for o in obs],estimate=obs_exact.tolist(),energy=float(energy)),
         sampled_detector=dict(names=['P_up_per_coupling2','P_down_per_coupling2','beta_operational','energy'],
             estimate=rows[0].tolist(),standard_error=rows[1:].std(0,ddof=1).tolist(),vectors=n),
+        extra_settings=ext,
         wall_seconds=time.perf_counter()-t0,
         caveats=['Ideal slow limit: Gibbs weights of H(a=1) carried by rank within each D4 sector.',
                  'Assumes no exact degeneracies within a sector other than the E pair.',

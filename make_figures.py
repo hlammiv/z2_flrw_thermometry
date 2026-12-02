@@ -33,20 +33,25 @@ def save(fig,name,caption):
     fig.tight_layout();fig.savefig(OUT/f'{name}.pdf');fig.savefig(OUT/f'{name}.png');plt.close(fig);CAP.append(f'## {name}\n\n{caption}\n')
 
 
+def pct(ly,le):
+    """ln P(history) - ln P(null) -> ratio P(history)/P(null) - 1 in percent, delta-method error."""
+    ly,le=np.asarray(ly),np.asarray(le);return 100*(np.exp(ly)-1),100*np.exp(ly)*le
+
+
 def fig_T0_scan():
     T0=[1.8,1.4,1.1];d={T:load(C5/f'coldlong/aend4_T{T}/analysis/history_scaling_H0.1.json') for T in T0}
     i3=d[1.8]['observable_names'].index('Wilson_3x3')
     eth={1.8:load(C5/'eth_4x4_T1.8_a4/eth_check.json'),1.1:load(C5/'eth_4x4_T1.1_a4/eth_check.json')}
     fig,ax=plt.subplots(1,2,figsize=(7,3))
     for h in HIST:
-        y=[100*d[T]['results'][h]['log_stopped_vs_null']['estimate'][1] for T in T0];e=[100*d[T]['results'][h]['log_stopped_vs_null']['standard_error'][1] for T in T0]
+        y,e=pct([d[T]['results'][h]['log_stopped_vs_null']['estimate'][1] for T in T0],[d[T]['results'][h]['log_stopped_vs_null']['standard_error'][1] for T in T0])
         ax[0].errorbar(T0,y,e,color=COL[h],marker=MK[h],capsize=2,label=LABEL[h])
         y=[d[T]['results'][h]['minus_null']['estimate'][i3] for T in T0];e=[d[T]['results'][h]['minus_null']['standard_error'][i3] for T in T0]
         ax[1].errorbar(T0,y,e,color=COL[h],marker=MK[h],capsize=2,zorder=2)
         n=eth[1.8]['names'].index('Wilson_3x3')
         ax[1].plot([T+.03 for T in eth],[eth[T]['histories'][h]['now'][n]-eth[T]['null']['obs'][n] for T in eth],ls='none',marker=MK[h],mfc='white',mec=COL[h],mew=1.5,zorder=3)
     for a in ax:a.axhline(0,color='#9c9c9c',lw=1);a.set_xlabel('initial temperature $T_0$');a.invert_xaxis()
-    ax[0].set_ylabel(r'$\ln P_\downarrow$ (history) $-$ $\ln P_\downarrow$ (null)  [%]');ax[1].set_ylabel(r'$W_{3\times3}$ (history) $-$ null')
+    ax[0].set_ylabel(r'$P_\downarrow$(history) / $P_\downarrow$(null) $-$ 1  [%]');ax[1].set_ylabel(r'$W_{3\times3}$ (history) $-$ null')
     from matplotlib.lines import Line2D
     ax[0].legend(fontsize=7)
     ax[1].legend(handles=[Line2D([],[],color='#6b6b6b',marker='o',ls='-',label='5x5, function-based null'),
@@ -67,20 +72,21 @@ def fig_rate():
     fig,ax=plt.subplots(1,2,figsize=(7,3),sharey=True)
     r4=load(RES/'local_20261120/rate_scan_4x4.json');Hs=[.1,.05,.025]
     for h in HIST:
-        y=[100*r4['results'][f'{h}@{H:g}']['log_stopped_vs_null']['estimate'][1] for H in Hs];e=[100*r4['results'][f'{h}@{H:g}']['log_stopped_vs_null']['standard_error'][1] for H in Hs]
+        y,e=pct([r4['results'][f'{h}@{H:g}']['log_stopped_vs_null']['estimate'][1] for H in Hs],[r4['results'][f'{h}@{H:g}']['log_stopped_vs_null']['standard_error'][1] for H in Hs])
         ax[0].errorbar(Hs,y,e,color=COL[h],marker=MK[h],capsize=2,label=LABEL[h])
         d5={H:load(C5/f'analysis/history_scaling_H{H:g}.json') for H in [.1,.05]}
-        y=[100*d5[H]['results'][h]['log_stopped_vs_null']['estimate'][1] for H in d5];e=[100*d5[H]['results'][h]['log_stopped_vs_null']['standard_error'][1] for H in d5]
+        y,e=pct([d5[H]['results'][h]['log_stopped_vs_null']['estimate'][1] for H in d5],[d5[H]['results'][h]['log_stopped_vs_null']['standard_error'][1] for H in d5])
         ax[1].errorbar(list(d5),y,e,color=COL[h],marker=MK[h],capsize=2,label=LABEL[h])
     for a,t in zip(ax,['4x4, exact adiabatic null','5x5, function-based null']):
         a.axhline(0,color='#9c9c9c',lw=1);a.set_xscale('log');a.set_xticks([.025,.05,.1]);a.set_xticklabels(['0.025','0.05','0.1']);a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter());a.set_xlim(.02,.12);a.set_xlabel(r'$H(a_{\rm end})$');a.set_title(t,fontsize=9)
-    ax[0].set_ylabel(r'$\ln P_\downarrow$ (history) $-$ $\ln P_\downarrow$ (null)  [%]');ax[1].legend(fontsize=7)
+    ax[0].set_ylabel(r'$P_\downarrow$(history) / $P_\downarrow$(null) $-$ 1  [%]');ax[1].legend(fontsize=7)
     v5=load(C5/'analysis/history_scaling_H0.1.json')['vectors'];v5b=load(C5/'analysis/history_scaling_H0.05.json')['vectors']
     save(fig,'fig2_rate',f"""Rate dependence of the detector departure, T0 = 1.8, a_end = 2, stopped protocol (settings as Fig. 1).
 4x4: {r4['vectors']['history']} TPQ history vectors per rate (one run each) against the exact adiabatic null ({r4['vectors']['null']} vectors);
 5x5: {v5['history']} / {v5b['history']} history vectors at H = 0.1 / 0.05 against the function-based null ({v5b['null']} vectors).
-1 sigma bootstrap errors, pointwise, coverage not validated; histories at different rates use independent runs here (the
-paired same-seed comparison, which cancels initial-state noise, is in the text). Operational finite-window quantity.""")
+1 sigma bootstrap errors, pointwise, coverage not validated. The rates share TPQ vectors (4x4: the same 56 at every rate;
+5x5: the 8 vectors at H = 0.05 have the seeds of 8 of the 16 at H = 0.1), but the errors shown are per point and do not
+use this pairing (the paired comparison is in the text). Operational finite-window quantity.""")
 
 
 def fig_exact_TE():
@@ -183,7 +189,7 @@ the same curve. Dashed: T_det = T_E, where a thermal state would lie. Filled: H(
 the same seeds as 8 of the H = 0.1 vectors), joined to the H = 0.1 point of the same history. Slower rates at T0 = 1.8: Fig. 8. History / null vectors at H = 0.1:
 {', '.join(f'T0={T}: {h}/{n}' for T,h,n,_ in cfg)}.
 Errors: 1 sigma bootstrap, histories, null and Gibbs curve resampled independently for T_det (the hybrid part by Gaussian
-replicates of its quoted errors, which come from 8 rest vectors and may be low); the T_E error excludes the Gibbs curve error. Pointwise, coverage not validated. The
+replicates of its quoted errors, which come from 8 rest vectors and may be low); the T_E error includes the Gibbs curve error in the same way. Pointwise, coverage not validated. The
 history contrasts on the same vectors (in the text) have smaller errors than the points shown.""")
 
 
@@ -208,7 +214,56 @@ independently (the curve part is <= 0.004 here, and its hybrid part comes from 8
 seeds; the paired differences in the text have smaller errors than the points suggest. Lines join points of one history and are not fits; 5x5 matter and radiation are offset by -4% and +4% in H for legibility.""")
 
 
+def fig_trajectory():
+    t=load(RES/'exact_3x3_followups/trajectory.json')['rows'];T0=1.8
+    t5=load(RES/'lenore_followups_20261130/trajectory_5x5_T1.8.json')
+    nul=sorted([r for r in t if r['T0']==T0 and r['history']=='null'],key=lambda r:r['a']);A=[r['a'] for r in nul]
+    fig,ax=plt.subplots(1,3,figsize=(7,2.6),sharey=True)
+    for a,h in zip(ax,HIST):
+        a.plot(A,[T0/x for x in A],color='#9c9c9c',lw=1,ls=':',label=r'$T_0/a$')
+        a.plot(A,[r['T_S'] for r in nul],color='#9c9c9c',lw=1,ls='--',label=r'isentrope $T_S$')
+        a.plot(A,[r['T_det'] for r in nul],color=INK,lw=1,marker='*',ms=5,label=r'null $T_{\rm det}$')
+        for H,fill in [(.1,True),(.0125,False)]:
+            rr=sorted([r for r in t if r['T0']==T0 and r['history']==h and r.get('H_end')==H],key=lambda r:r['a'])
+            kw=dict(color=COL[h],marker=MK[h],ms=4) if fill else dict(color=COL[h],marker=MK[h],ms=4,mfc='white',mew=1.2,lw=.8)
+            a.plot([r['a'] for r in rr],[r['T_det'] for r in rr],label=rf'$T_{{\rm det}}$, $H$ = {H:g}',**kw)
+            if fill:a.plot([r['a'] for r in rr],[r['T_E'] for r in rr],color=COL[h],lw=1.2,ls='--',label=r'$T_E$, $H$ = 0.1')
+        x5=t5['histories'][h];A5=sorted(float(k) for k in x5)
+        a.errorbar([v+.04 for v in A5],[x5[f'{v:g}']['T_det'][0] for v in A5],yerr=[x5[f'{v:g}']['T_det'][1] for v in A5],color=COL[h],marker='D',ms=4.5,
+                   mfc=COL[h],mec='black',mew=.7,lw=0,elinewidth=1,capsize=1.5,ecolor='black',zorder=5,label=r'$L=5$ $T_{\rm det}$, $H$ = 0.1')
+        N5=sorted(float(k) for k in t5['null'])
+        a.errorbar([v+.04 for v in N5],[t5['null'][f'{v:g}']['T_det'][0] for v in N5],yerr=[t5['null'][f'{v:g}']['T_det'][1] for v in N5],color=INK,marker='*',ms=8,
+                   mfc='white',mec='black',mew=.8,lw=0,elinewidth=1,capsize=1.5,zorder=5,label=r'$L=5$ null $T_{\rm det}$')
+        a.axvline(1.37,color=GRID,lw=1);a.set_title(LABEL[h],fontsize=9);a.set_xlabel('scale factor $a$')
+    ax[0].set_ylabel('temperature');ax[0].legend(fontsize=5,loc='upper right')
+    save(fig,'fig9_trajectory',f"""Exact 3x3, T0 = {T0}, stopped detector protocol (gap 2.8, coupling 0.08, window 4) applied at each a on the
+frozen H(a) (exact_3x3_followups.py trajectory). Each history is evolved once from a = 1 and read at every a shown; filled: H(a_end = 4) = 0.1,
+open: H(a_end) = 0.0125. T_det inverted on the exact Gibbs beta_op curve of H(a) (monotone high-T branch; at a = 1 the state is Gibbs and
+T_det = T0 by construction), T_E on the exact Gibbs energy curve. Black stars: T_det of the sector-resolved adiabatic null at the same a (its
+T_E equals T_S to 0.014 here and is not drawn). Dashed grey: isentrope T_S (Gibbs state of H(a) with the initial entropy); dotted grey: T0/a.
+Colour and marker give the history; line styles as in the left legend. Vertical line: bulk crossover a_c = 1.37. Lines join points and are not fits. No sampling error (exact states); inversion is linear on a
+0.05 grid. Filled diamonds with black edges and error bars (shifted right by 0.04 for legibility): L = 5 T_det of the same histories at H(a_end) = 0.1, read at
+a = 1.5, 2, 3, 4 on 8 TPQ vectors (the same vectors at every a) with a TPQ Gibbs curve of H(a) per a (trajectory_5x5.py); open stars: L = 5
+function-based null, a = 2 (16 vectors) and a = 4 (32 vectors). Bootstrap 1 sigma. T0 = 1.4 and 1.1 are in the text (L = 3 only).""")
+
+
+def fig_gapscan():
+    g=load(RES/'exact_3x3_followups/gapscan.json')['rows'];T0=1.8
+    fig,ax=plt.subplots(1,2,figsize=(6,2.6),sharey=True)
+    for a,tau in zip(ax,[4.,8.]):
+        sel=lambda h:sorted([r for r in g if r['T0']==T0 and r['history']==h and r['tau']==tau and r['coupling']==.08],key=lambda r:r['gap_energy'])
+        nl=sel('null');D=[r['gap_energy'] for r in nl]
+        a.plot(D,[r['gap'] for r in nl],color=INK,lw=1,marker='*',ms=6,label=r'null $T_{\rm det}-T_E$')
+        for h in HIST:a.plot(D,[x['gap']-n['gap'] for x,n in zip(sel(h),nl)],color=COL[h],marker=MK[h],ms=4,lw=1.2,label=LABEL[h]+' $-$ null')
+        a.axhline(0,color='#9c9c9c',lw=1,ls='--');a.axvline(2.8,color=GRID,lw=1);a.set_xlabel(r'detector gap $\Delta$');a.set_title(rf'window $\tau$ = {tau:g}',fontsize=9)
+    ax[0].set_ylabel('temperature difference');ax[0].legend(fontsize=6,loc='upper left')
+    save(fig,'fig10_gapscan',f"""Exact 3x3, T0 = {T0}, a_end = 4, H(a_end) = 0.1: dependence on the detector settings (exact_3x3_followups.py gapscan).
+Black: T_det - T_E of the adiabatic null; coloured: (T_det - T_E) of each history minus that of the null. Coupling 0.08; halving it to
+0.04 at gap 2.8, window 4 changes no entry by more than 0.001. Each setting has its own exact Gibbs curve of H(4); every curve is monotone
+on T = 0.30-2.60. Vertical line: production gap 2.8. Lines join points and are not fits. No sampling error. T0 = 1.4 and 1.1 are in the text.""")
+
+
 if __name__=='__main__':
-    for f in [fig_T0_scan,fig_rate,fig_exact_TE,fig_calibration,fig_prep,fig_decoupling,fig_cold,fig_rate_turnover]:f()
+    for f in [fig_T0_scan,fig_rate,fig_exact_TE,fig_calibration,fig_prep,fig_decoupling,fig_cold,fig_rate_turnover,fig_trajectory,fig_gapscan]:f()
     (OUT/'CAPTIONS.md').write_text('# Draft figure captions (plot contract, docs/VALIDATION.md E)\n\nGenerated by `research/make_figures.py`.\n\n'+'\n'.join(CAP))
     print('wrote',sorted(p.name for p in OUT.glob('*.pdf')))
